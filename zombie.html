@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Zombie Survival</title>
+<style>
+body { margin:0; background:#111; overflow:hidden; }
+canvas { background:#1b1b1b; display:block; margin:auto; }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="800" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = { x:400, y:250, size:20, speed:4, hp:3 };
+let bullets = [];
+let zombies = [];
+let score = 0;
+let keys = {};
+let gameOver = false;
+
+document.addEventListener("keydown", e => {
+  keys[e.key] = true;
+  if(e.key === " ") shoot();
+});
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function shoot(){
+  bullets.push({ x:player.x, y:player.y, dx:0, dy:-6 });
+}
+
+function spawnZombie(){
+  let side = Math.floor(Math.random()*4);
+  let x,y;
+  if(side===0){ x=0; y=Math.random()*canvas.height; }
+  if(side===1){ x=canvas.width; y=Math.random()*canvas.height; }
+  if(side===2){ x=Math.random()*canvas.width; y=0; }
+  if(side===3){ x=Math.random()*canvas.width; y=canvas.height; }
+  zombies.push({ x:x, y:y, size:20, speed:1.2 });
+}
+
+setInterval(spawnZombie, 1500);
+
+function update(){
+  if(gameOver) return;
+
+  if(keys["ArrowLeft"]) player.x -= player.speed;
+  if(keys["ArrowRight"]) player.x += player.speed;
+  if(keys["ArrowUp"]) player.y -= player.speed;
+  if(keys["ArrowDown"]) player.y += player.speed;
+
+  bullets.forEach(b => b.y += b.dy);
+
+  zombies.forEach(z => {
+    let angle = Math.atan2(player.y - z.y, player.x - z.x);
+    z.x += Math.cos(angle) * z.speed;
+    z.y += Math.sin(angle) * z.speed;
+
+    if(Math.hypot(player.x-z.x, player.y-z.y) < 20){
+      player.hp--;
+      z.x = -100;
+      if(player.hp <= 0) gameOver = true;
+    }
+  });
+
+  bullets.forEach((b, bi) => {
+    zombies.forEach((z, zi) => {
+      if(Math.hypot(b.x-z.x, b.y-z.y) < 20){
+        zombies.splice(zi,1);
+        bullets.splice(bi,1);
+        score++;
+      }
+    });
+  });
+
+  bullets = bullets.filter(b => b.y > 0);
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  ctx.fillStyle="cyan";
+  ctx.beginPath();
+  ctx.arc(player.x,player.y,player.size,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="yellow";
+  bullets.forEach(b=>{
+    ctx.beginPath();
+    ctx.arc(b.x,b.y,5,0,Math.PI*2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle="red";
+  zombies.forEach(z=>{
+    ctx.beginPath();
+    ctx.arc(z.x,z.y,z.size,0,Math.PI*2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle="white";
+  ctx.font="18px Arial";
+  ctx.fillText("HP: "+player.hp, 10,20);
+  ctx.fillText("Score: "+score, 10,40);
+
+  if(gameOver){
+    ctx.fillStyle="white";
+    ctx.font="40px Arial";
+    ctx.fillText("GAME OVER", 280,250);
+  }
+}
+
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
